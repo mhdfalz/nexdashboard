@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexDash Pro Enterprise</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#9dff00',
+                        'primary-dim': '#7fb519',
+                        dark: { 900: '#050505', 800: '#0f0f11', 700: '#18181b' }
+                    },
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body
+    class="antialiased h-screen flex text-white overflow-hidden bg-dark-900 selection:bg-primary selection:text-black">
+
+    <div id="toast-container"></div>
+
+    <!-- Modals (Preserved) -->
+    <div id="modal-product" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-bold">New Inventory Item</h3>
+                <button onclick="closeModal('modal-product')"><i
+                        class="ph-bold ph-x text-gray-400 hover:text-white"></i></button>
+            </div>
+            <form onsubmit="handleProductSubmit(event)">
+                <input type="text" name="name" class="form-input mb-3" required placeholder="Product Name">
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <input type="number" name="price" class="form-input" required placeholder="Price ($)">
+                    <input type="number" name="stock" class="form-input" required placeholder="Stock Qty">
+                </div>
+                <button type="submit"
+                    class="w-full py-2 bg-primary text-black font-bold rounded-lg hover:bg-primary-dim">Save to
+                    Database</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-team" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-bold">Add Team Member</h3>
+                <button onclick="closeModal('modal-team')"><i
+                        class="ph-bold ph-x text-gray-400 hover:text-white"></i></button>
+            </div>
+            <form onsubmit="handleTeamSubmit(event)">
+                <input type="text" name="name" class="form-input mb-3" required placeholder="Full Name">
+                <select name="role" class="form-input bg-[#18181b] mb-6">
+                    <option value="Admin">Admin</option>
+                    <option value="Editor">Editor</option>
+                    <option value="Viewer">Viewer</option>
+                </select>
+                <button type="submit"
+                    class="w-full py-2 bg-primary text-black font-bold rounded-lg hover:bg-primary-dim">Invite
+                    Member</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside
+        class="w-72 bg-[#0a0a0c] border-r border-white/5 flex flex-col z-50 transition-transform duration-300 -translate-x-full md:translate-x-0 absolute md:static h-full shadow-2xl"
+        id="sidebar">
+        <!-- Brand -->
+        <div class="h-20 flex items-center px-6 border-b border-white/5">
+            <div
+                class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-green-600 flex items-center justify-center text-black mr-3 shadow-[0_0_15px_rgba(157,255,0,0.3)]">
+                <i class="ph-fill ph-code text-xl"></i>
+            </div>
+            <h1 class="font-bold text-lg tracking-tight">Nex<span class="text-primary">Script</span></h1>
+        </div>
+
+        <!-- Nav -->
+        <nav class="flex-1 overflow-y-auto p-4 space-y-1 custom-scrollbar">
+            <div class="text-[10px] text-gray-500 font-bold uppercase tracking-wider px-4 mb-2 mt-2">Main Menu</div>
+            <button onclick="switchView('dashboard')" class="nav-pill active" id="nav-dashboard"><i
+                    class="ph-duotone ph-squares-four"></i> Dashboard</button>
+            <button onclick="switchView('analytics')" class="nav-pill" id="nav-analytics"><i
+                    class="ph-duotone ph-chart-line-up"></i> Analytics</button>
+
+            <div class="text-[10px] text-gray-500 font-bold uppercase tracking-wider px-4 mb-2 mt-6">Workspace</div>
+            <button onclick="switchView('products')" class="nav-pill" id="nav-products"><i
+                    class="ph-duotone ph-cube"></i> Inventory</button>
+            <button onclick="switchView('orders')" class="nav-pill" id="nav-orders"><i
+                    class="ph-duotone ph-shopping-cart"></i> Orders</button>
+            <button onclick="switchView('customers')" class="nav-pill" id="nav-customers"><i
+                    class="ph-duotone ph-users"></i> Users</button>
+            <button onclick="switchView('team')" class="nav-pill" id="nav-team"><i
+                    class="ph-duotone ph-identification-badge"></i> Team</button>
+
+            <div class="text-[10px] text-gray-500 font-bold uppercase tracking-wider px-4 mb-2 mt-6">Tools</div>
+            <button onclick="switchView('messages')" class="nav-pill justify-between" id="nav-messages">
+                <div class="flex items-center"><i class="ph-duotone ph-chat-circle-dots"></i> <span
+                        class="ml-3">Chats</span></div>
+                <span class="bg-primary/20 text-primary text-[10px] font-bold px-2 py-0.5 rounded-md">8</span>
+            </button>
+            <button onclick="switchView('files')" class="nav-pill" id="nav-files"><i
+                    class="ph-duotone ph-folder-open"></i> Files</button>
+            <button onclick="switchView('reports')" class="nav-pill" id="nav-reports"><i
+                    class="ph-duotone ph-file-pdf"></i> Reports</button>
+
+            <!-- NEW: Profile & Settings -->
+            <div class="text-[10px] text-gray-500 font-bold uppercase tracking-wider px-4 mb-2 mt-6">Account</div>
+            <button onclick="switchView('profile')" class="nav-pill" id="nav-profile"><i
+                    class="ph-duotone ph-user-circle"></i> My Profile</button>
+            <button onclick="switchView('settings')" class="nav-pill" id="nav-settings"><i
+                    class="ph-duotone ph-gear"></i> Settings</button>
+        </nav>
+
+        <!-- Use Profile Footer -->
+        <div class="p-4 border-t border-white/5">
+            <button onclick="switchView('profile')"
+                class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5 hover:border-primary/30 cursor-pointer transition-all text-left">
+                <img id="sidebar-avatar" src="https://ui-avatars.com/api/?name=Mas+Faiz&background=9dff00&color=000"
+                    class="w-9 h-9 rounded-lg">
+                <div class="overflow-hidden flex-1">
+                    <p id="sidebar-name" class="text-sm font-bold text-white truncate">Mas Faiz</p>
+                    <p class="text-[10px] text-gray-400 truncate">Pro License</p>
+                </div>
+                <i class="ph-bold ph-caret-right ml-auto text-gray-500"></i>
+            </button>
+        </div>
+
+        <!-- Creator Credit (NEW & Interactive) -->
+        <div class="p-4 pt-0">
+            <a href="https://github.com/mhdfalz" target="_blank"
+                class="block w-full text-center px-4 py-3 rounded-xl bg-black/40 border border-white/5 hover:border-primary/50 hover:bg-white/5 transition-all group">
+                <p class="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-1">Created By</p>
+                <div
+                    class="flex items-center justify-center gap-2 text-gray-300 group-hover:text-white transition-colors">
+                    <i class="ph-fill ph-github-logo text-lg"></i>
+                    <span class="font-bold text-sm">@mhdfalz</span>
+                </div>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full relative w-full overflow-hidden">
+
+        <!-- Header -->
+        <header
+            class="h-16 flex items-center justify-between px-6 border-b border-white/5 bg-[#050505]/80 backdrop-blur z-20">
+            <div class="flex items-center gap-4">
+                <button class="md:hidden text-gray-400" onclick="toggleSidebar()"><i
+                        class="ph-bold ph-list text-2xl"></i></button>
+                <div class="hidden md:block">
+                    <h2 id="page-title" class="text-sm font-bold text-gray-300">Dashboard</h2>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div
+                    class="hidden md:flex items-center bg-white/5 rounded-lg px-3 py-1.5 border border-white/5 animate-pulse-slow">
+                    <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                    <span class="text-xs text-gray-400 font-mono">System Online</span>
+                </div>
+                <button onclick="showToast('Alert', 'System checks are normal', 'success')"
+                    class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white/10 text-gray-400 relative">
+                    <i class="ph-bold ph-bell"></i>
+                    <span class="absolute top-2 right-2 w-1.5 h-1.5 bg-primary rounded-full"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Scroll Area -->
+        <div class="flex-1 overflow-y-auto p-6 md:p-8 relative scroll-smooth" id="main-scroll">
+
+            <!-- VIEW: DASHBOARD -->
+            <div id="view-dashboard" class="content-view space-y-6">
+                <!-- Welcome Section -->
+                <div class="flex flex-col md:flex-row justify-between items-end mb-2 animate-enter">
+                    <div>
+                        <h1
+                            class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">
+                            Welcome back, <span id="welcome-name">Faiz</span>!</h1>
+                        <p class="text-gray-500 text-sm mt-1">Here's what's happening with your projects today.</p>
+                    </div>
+                </div>
+
+                <!-- Bento Grid Layout -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Main Stats -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 animate-enter" style="animation-delay: 0.1s;">
+                            <div class="glass-panel p-4 rounded-xl hover:scale-105 transition-transform cursor-pointer">
+                                <p class="text-gray-500 text-xs font-bold uppercase mb-2">Revenue</p>
+                                <div class="flex items-end justify-between">
+                                    <h3 class="text-2xl font-bold text-white">$45.2k</h3><span
+                                        class="text-xs text-primary bg-primary/10 px-1 text-primary">+12%</span>
+                                </div>
+                            </div>
+                            <div class="glass-panel p-4 rounded-xl hover:scale-105 transition-transform cursor-pointer">
+                                <p class="text-gray-500 text-xs font-bold uppercase mb-2">Users</p>
+                                <div class="flex items-end justify-between">
+                                    <h3 class="text-2xl font-bold text-white">8.5k</h3><span
+                                        class="text-xs text-primary bg-primary/10 px-1 text-primary">+5%</span>
+                                </div>
+                            </div>
+                            <div class="glass-panel p-4 rounded-xl hover:scale-105 transition-transform cursor-pointer">
+                                <p class="text-gray-500 text-xs font-bold uppercase mb-2">Orders</p>
+                                <div class="flex items-end justify-between">
+                                    <h3 class="text-2xl font-bold text-white">1,204</h3><span
+                                        class="text-xs text-primary bg-primary/10 px-1 text-primary">+22%</span>
+                                </div>
+                            </div>
+                            <div class="glass-panel p-4 rounded-xl hover:scale-105 transition-transform cursor-pointer">
+                                <p class="text-gray-500 text-xs font-bold uppercase mb-2">Health</p>
+                                <div class="flex items-end justify-between">
+                                    <h3 class="text-2xl font-bold text-white">99%</h3><span
+                                        class="text-xs text-green-400 bg-green-500/10 px-1 text-green-400">Good</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-panel p-6 rounded-xl animate-enter" style="animation-delay: 0.2s;">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="font-bold text-lg">Revenue Analytics</h3>
+                            </div>
+                            <div id="main-chart" class="w-full h-72"></div>
+                        </div>
+                    </div>
+
+                    <!-- Side Widgets -->
+                    <div class="space-y-6 animate-enter" style="animation-delay: 0.3s;">
+                        <div class="visa-card visa-bg-1 p-6 text-white shadow-2xl relative">
+                            <div class="absolute top-0 right-0 p-4 opacity-10"><i class="ph-fill ph-code text-9xl"></i>
+                            </div>
+                            <div class="flex justify-between items-start mb-8">
+                                <div class="visa-chip"></div><i class="ph-fill ph-wifi-high text-2xl opacity-70"></i>
+                            </div>
+                            <h3 class="font-mono text-xl tracking-widest mb-2">**** **** **** 4289</h3>
+                            <div class="flex justify-between items-end">
+                                <div>
+                                    <p class="text-[10px] uppercase opacity-70">Card Holder</p>
+                                    <p class="font-bold text-sm uppercase" id="card-name">MAS FAIZ</p>
+                                </div>
+                                <i class="ph-fill ph-circles-three-plus text-3xl"></i>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Transfer -->
+                        <div class="glass-panel p-5 rounded-xl">
+                            <h3 class="font-bold text-sm mb-4">Quick Transfer</h3>
+                            <div class="flex gap-3 overflow-x-auto pb-2 scrollbar-none mb-4">
+                                <div class="flex flex-col items-center gap-1 min-w-[60px] cursor-pointer group"
+                                    onclick="alert('Add Contact Feature')">
+                                    <div
+                                        class="w-12 h-12 rounded-full border border-dashed border-gray-600 flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors text-gray-400">
+                                        <i class="ph-bold ph-plus"></i></div>
+                                    <span class="text-[10px] text-gray-500">Add</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-1 min-w-[60px] cursor-pointer"
+                                    onclick="selectTransferUser(this, 'Sarah')">
+                                    <img src="https://ui-avatars.com/api/?name=Sarah&background=random"
+                                        class="w-12 h-12 rounded-full border-2 border-transparent hover:border-primary transition-all">
+                                    <span class="text-[10px] text-gray-400">Sarah</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-1 min-w-[60px] cursor-pointer"
+                                    onclick="selectTransferUser(this, 'Mike')">
+                                    <img src="https://ui-avatars.com/api/?name=Mike&background=random"
+                                        class="w-12 h-12 rounded-full border-2 border-transparent hover:border-primary transition-all">
+                                    <span class="text-[10px] text-gray-400">Mike</span>
+                                </div>
+                            </div>
+                            <form onsubmit="handleTransfer(event)" class="flex gap-2">
+                                <div
+                                    class="flex-1 bg-black/30 rounded-lg px-3 py-2 border border-white/5 flex items-center">
+                                    <span class="text-gray-500 text-xs mr-2">$</span>
+                                    <input type="number" id="transfer-amount" placeholder="0.00"
+                                        class="bg-transparent border-none outline-none text-sm w-full font-bold text-white"
+                                        required>
+                                </div>
+                                <button type="submit"
+                                    class="bg-primary text-black rounded-lg px-4 font-bold text-sm hover:bg-primary-dim transition-colors">Send</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transactions -->
+                <div class="glass-panel rounded-xl overflow-hidden animate-enter" style="animation-delay: 0.4s;">
+                    <div class="p-5 border-b border-white/5 flex justify-between items-center">
+                        <h3 class="font-bold">Recent Transactions</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <tbody class="divide-y divide-white/5 text-sm" id="transaction-list">
+                                <!-- JS Populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: PROFILE (NEW & FUNCTIONAL) -->
+            <div id="view-profile" class="content-view hidden animate-enter">
+                <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Profile Card -->
+                    <div
+                        class="glass-panel p-8 rounded-2xl flex flex-col items-center text-center h-fit md:col-span-1 border-t-4 border-t-primary">
+                        <div class="relative mb-6 group cursor-pointer">
+                            <img id="profile-view-avatar"
+                                src="https://ui-avatars.com/api/?name=Mas+Faiz&background=9dff00&color=000"
+                                class="w-32 h-32 rounded-full border-4 border-[#0f0f11] shadow-2xl group-hover:brightness-75 transition-all">
+                            <div
+                                class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                <i class="ph-bold ph-camera text-2xl text-white"></i></div>
+                        </div>
+                        <h2 id="profile-view-name" class="text-2xl font-bold text-white">Mas Faiz</h2>
+                        <p id="profile-view-role" class="text-primary font-mono text-sm mb-4">Super Administrator</p>
+                        <div class="flex gap-3 w-full justify-center">
+                            <button class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-white"><i
+                                    class="ph-fill ph-twitter-logo"></i></button>
+                            <button class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-white"><i
+                                    class="ph-fill ph-github-logo"></i></button>
+                            <button class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-white"><i
+                                    class="ph-fill ph-linkedin-logo"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Edit Form -->
+                    <div class="glass-panel p-8 rounded-2xl md:col-span-2">
+                        <h3 class="text-xl font-bold mb-6 flex items-center gap-2"><i
+                                class="ph-duotone ph-pencil-simple"></i> Edit Profile</h3>
+                        <form onsubmit="handleProfileUpdate(event)" class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="text-xs text-gray-500 uppercase font-bold mb-2 block">Full
+                                        Name</label>
+                                    <input type="text" id="input-name" class="form-input bg-black/20 focus:bg-black/40"
+                                        value="Mas Faiz">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-gray-500 uppercase font-bold mb-2 block">Email
+                                        Address</label>
+                                    <input type="email" id="input-email"
+                                        class="form-input bg-black/20 focus:bg-black/40" value="faiz@nexscript.com">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase font-bold mb-2 block">Bio</label>
+                                <textarea id="input-bio" rows="4"
+                                    class="form-input bg-black/20 focus:bg-black/40 resize-none">Full-stack developer building the future of web apps.</textarea>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase font-bold mb-2 block">Location</label>
+                                <input type="text" id="input-location" class="form-input bg-black/20 focus:bg-black/40"
+                                    value="Jakarta, Indonesia">
+                            </div>
+                            <div class="pt-4 flex justify-end gap-4 border-t border-white/5">
+                                <button type="button"
+                                    class="px-6 py-2 rounded-lg hover:bg-white/5 text-gray-400">Cancel</button>
+                                <button type="submit"
+                                    class="px-6 py-2 bg-primary text-black font-bold rounded-lg hover:bg-primary-dim shadow-lg shadow-primary/20">Save
+                                    Changes</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: SETTINGS -->
+            <div id="view-settings" class="content-view hidden animate-enter">
+                <div class="glass-panel p-8 rounded-xl max-w-2xl mx-auto">
+                    <h2 class="text-2xl font-bold mb-6">System Preferences</h2>
+                    <div class="space-y-6">
+                        <div class="flex justify-between items-center p-4 bg-white/5 rounded-xl border border-white/5">
+                            <div>
+                                <h4 class="font-bold">Email Notifications</h4>
+                                <p class="text-xs text-gray-500">Receive daily summaries</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" checked class="sr-only peer"
+                                    onchange="toggleSetting(this, 'Notifications')">
+                                <div
+                                    class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary">
+                                </div>
+                            </label>
+                        </div>
+                        <div class="flex justify-between items-center p-4 bg-white/5 rounded-xl border border-white/5">
+                            <div>
+                                <h4 class="font-bold">Two-Factor Auth</h4>
+                                <p class="text-xs text-gray-500">Secure your account</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" class="sr-only peer" onchange="toggleSetting(this, '2FA')">
+                                <div
+                                    class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary">
+                                </div>
+                            </label>
+                        </div>
+                        <div class="flex justify-between items-center p-4 bg-white/5 rounded-xl border border-white/5">
+                            <div>
+                                <h4 class="font-bold">Public Profile</h4>
+                                <p class="text-xs text-gray-500">Allow others to see you</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" checked class="sr-only peer"
+                                    onchange="toggleSetting(this, 'Public Profile')">
+                                <div
+                                    class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary">
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OTHER VIEWS (Preserved mostly empty containers for structure conformity) -->
+            <div id="view-analytics" class="content-view hidden animate-enter">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass-panel p-6 rounded-xl">
+                        <h4 class="font-bold mb-4">Traffic</h4>
+                        <div id="analytics-line-chart" class="h-64"></div>
+                    </div>
+                    <div class="glass-panel p-6 rounded-xl">
+                        <h4 class="font-bold mb-4">Conversion</h4>
+                        <div id="analytics-bar-chart" class="h-64"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="view-products" class="content-view hidden animate-enter">
+                <div class="flex justify-between mb-4">
+                    <h2 class="font-bold text-xl">Inventory</h2><button onclick="openModal('modal-product')"
+                        class="bg-primary text-black px-4 py-2 rounded font-bold">Add</button>
+                </div>
+                <div id="product-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            </div>
+            <div id="view-orders" class="content-view hidden animate-enter">
+                <div class="glass-panel rounded-xl overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-white/5 text-xs text-gray-400 uppercase">
+                            <tr>
+                                <th class="px-6 py-3">ID</th>
+                                <th class="px-6 py-3">User</th>
+                                <th class="px-6 py-3">Total</th>
+                                <th class="px-6 py-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-list"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="view-customers" class="content-view hidden animate-enter">
+                <div class="glass-panel rounded-xl overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-white/5 text-xs text-gray-400 uppercase">
+                            <tr>
+                                <th class="px-6 py-3">Name</th>
+                                <th class="px-6 py-3">Email</th>
+                                <th class="px-6 py-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customer-list"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="view-team" class="content-view hidden animate-enter">
+                <div class="flex justify-between mb-4">
+                    <h2 class="font-bold text-xl">Team</h2><button onclick="openModal('modal-team')"
+                        class="bg-primary text-black px-4 py-2 rounded font-bold">Invite</button>
+                </div>
+                <div id="team-grid" class="grid grid-cols-3 gap-6"></div>
+            </div>
+            <div id="view-messages" class="content-view hidden animate-enter h-[calc(100vh-140px)]">
+                <div class="glass-panel border-white/10 rounded-xl h-full flex overflow-hidden">
+                    <div class="w-72 bg-black/20 border-r border-white/5 flex flex-col">
+                        <div class="p-3 border-b border-white/5">
+                            <h4 class="font-bold text-xs uppercase text-gray-500">Chats</h4>
+                        </div>
+                        <div id="message-list" class="flex-1 overflow-y-auto"></div>
+                    </div>
+                    <div class="flex-1 flex flex-col">
+                        <div id="chat-stream" class="flex-1 p-4 overflow-y-auto space-y-3"></div>
+                        <div class="p-3 bg-black/20 border-t border-white/5">
+                            <form onsubmit="handleChatSubmit(event)" class="flex gap-2"><input id="chat-input"
+                                    type="text"
+                                    class="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white"><button
+                                    class="bg-primary text-black px-3 py-2 rounded-lg font-bold"><i
+                                        class="ph-bold ph-paper-plane-right"></i></button></form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="view-files" class="content-view hidden animate-enter">
+                <h3 class="font-bold text-lg mb-4">Files</h3>
+                <div id="file-grid" class="grid grid-cols-2 md:grid-cols-6 gap-4"></div>
+            </div>
+            <div id="view-reports"
+                class="content-view hidden animate-enter h-full flex flex-col items-center justify-center"><i
+                    class="ph-duotone ph-file-pdf text-6xl text-gray-600 mb-4"></i>
+                <h2 class="text-2xl font-bold">Reports Center</h2><button
+                    class="bg-white text-black px-6 py-2 rounded-full font-bold mt-4 hover:scale-105 transition-transform">Download
+                    Monthly PDF</button>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
